@@ -50,9 +50,10 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 
 const isOpen = useState('quotePopup', () => false)
+const quotePrefill = useState('quotePrefill', () => '')
 
 const form = ref({
   name: '',
@@ -62,11 +63,19 @@ const form = ref({
   message: ''
 })
 
+watch(isOpen, (open) => {
+  if (open && quotePrefill.value) {
+    form.value.project_type = form.value.project_type || 'Residential'
+    form.value.message = quotePrefill.value
+  }
+})
+
 const isSubmitting = ref(false)
 const isSuccess = ref(false)
 
 const closePopup = () => {
   isOpen.value = false
+  quotePrefill.value = ''
   // Reset form after a short delay
   setTimeout(() => {
     isSuccess.value = false
