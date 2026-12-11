@@ -159,7 +159,7 @@
       </div>
     </section>
 
-    <!-- Best Selling Products -->
+    <!-- Best Selling Products - Animated Full-Width Showcase -->
     <section class="products-section">
       <div class="products-container">
         <div class="section-header">
@@ -171,33 +171,188 @@
             View All Products <span class="arrow">→</span>
           </NuxtLink>
         </div>
-        
-        <div class="best-selling-grid" v-if="bestSellingProducts && bestSellingProducts.length > 0">
-          <div class="best-selling-card" v-for="product in bestSellingProducts" :key="product.id">
-            <NuxtLink :to="`/shop/${getProductSlug(product)}`" class="product-card-link">
-              <div class="img-wrapper" style="--splash-color: #ff003c;">
-                <img :src="product.main_image || '/images/products/paint-bucket.webp'" :alt="product.name" class="bucket-img" loading="lazy" decoding="async" />
+
+        <div
+          v-if="bestSellingProducts && bestSellingProducts.length > 0 && activeShowcaseProduct"
+          class="showcase-stage-wrapper"
+          @mouseenter="pauseShowcase"
+          @mouseleave="resumeShowcase"
+        >
+          <!-- Main Full-Width Card -->
+          <div class="showcase-full-card">
+            <!-- Dynamic Ambient Accent Glow -->
+            <div
+              class="showcase-ambient-bg"
+              :style="{ background: `radial-gradient(circle at 75% 45%, ${activeAccentColor}26 0%, transparent 62%)` }"
+            ></div>
+
+            <div class="showcase-grid">
+              <!-- Left Column: Product Information & Description -->
+              <div class="showcase-info-col">
+                <transition name="showcase-text" mode="out-in">
+                  <div :key="activeShowcaseProduct.id" class="showcase-info-inner">
+                    <div class="showcase-meta-top">
+                      <span class="showcase-cat-pill">
+                        {{ activeShowcaseProduct.category || 'Universal Coating' }}
+                      </span>
+                      <span class="showcase-counter">
+                        {{ String(activeBestSellerIdx + 1).padStart(2, '0') }} / {{ String(bestSellingProducts.length).padStart(2, '0') }}
+                      </span>
+                    </div>
+
+                    <h3 class="showcase-product-title">{{ activeShowcaseProduct.name }}</h3>
+
+                    <p class="showcase-product-desc">
+                      {{ getArticleExcerpt(activeShowcaseProduct.description, 230) || activeShowcaseProduct.subtitle }}
+                    </p>
+
+                    <!-- Key Highlights -->
+                    <ul
+                      v-if="activeShowcaseProduct.features && activeShowcaseProduct.features.length"
+                      class="showcase-features-list"
+                    >
+                      <li
+                        v-for="(feat, fIdx) in activeShowcaseProduct.features.slice(0, 3)"
+                        :key="fIdx"
+                      >
+                        <span class="feat-check-dot">✓</span>
+                        <span>{{ feat }}</span>
+                      </li>
+                    </ul>
+
+                    <!-- Pack Sizes & CTA Row -->
+                    <div class="showcase-bottom-bar">
+                      <div
+                        v-if="activeShowcaseProduct.pack_sizes && activeShowcaseProduct.pack_sizes.length"
+                        class="showcase-sizes"
+                      >
+                        <span class="sizes-label">Available Packs:</span>
+                        <div class="sizes-list">
+                          <span
+                            v-for="(size, sIdx) in activeShowcaseProduct.pack_sizes.slice(0, 4)"
+                            :key="sIdx"
+                            class="size-chip"
+                          >
+                            {{ typeof size === 'object' && size !== null ? size.size : size }}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div class="showcase-cta-group">
+                        <NuxtLink
+                          :to="`/shop/${getProductSlug(activeShowcaseProduct)}`"
+                          class="btn btn-primary showcase-explore-btn"
+                        >
+                          <span>Explore Product</span>
+                          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor" class="btn-arrow-svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+                          </svg>
+                        </NuxtLink>
+                        <button
+                          type="button"
+                          class="showcase-arrow-btn"
+                          @click="prevBestSeller"
+                          aria-label="Previous best selling product"
+                        >
+                          &#8592;
+                        </button>
+                        <button
+                          type="button"
+                          class="showcase-arrow-btn"
+                          @click="nextBestSeller"
+                          aria-label="Next best selling product"
+                        >
+                          &#8594;
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </transition>
               </div>
-              <div class="card-details">
-                <h4 class="product-name" :title="product.name">{{ product.name }}</h4>
-                <p class="product-sub">{{ product.subtitle || product.category || 'Universal Paints' }}</p>
-                <div class="size-pills" v-if="product.pack_sizes && product.pack_sizes.length">
-                  <span v-for="(size, sIdx) in product.pack_sizes.slice(0, 3)" :key="sIdx">
-                    {{ typeof size === 'object' && size !== null ? size.size : size }}
+
+              <!-- Right Column: Large Angled Animated Paint Bucket -->
+              <div class="showcase-bucket-col">
+                <NuxtLink
+                  :to="`/shop/${getProductSlug(activeShowcaseProduct)}`"
+                  class="bucket-stage-link"
+                  :aria-label="`View ${activeShowcaseProduct.name}`"
+                >
+                  <!-- Animated Color Halo Behind Bucket -->
+                  <div
+                    class="bucket-halo"
+                    :style="{ '--halo-color': activeAccentColor }"
+                  ></div>
+
+                  <!-- Realistic Ground Shadow Under Angled Bucket -->
+                  <div class="bucket-ground-shadow"></div>
+
+                  <!-- Pre-rendered Stacked Bucket Stage (Zero-Delay Preloaded Shrink-Out / Pop-In) -->
+                  <div class="bucket-stack-stage">
+                    <div
+                      v-for="(prod, idx) in bestSellingProducts"
+                      :key="prod.id"
+                      class="bucket-anim-wrap"
+                      :class="{
+                        'is-active': idx === activeBestSellerIdx,
+                        'is-leaving': idx === prevBestSellerIdx && idx !== activeBestSellerIdx,
+                        'is-first-render': !hasShowcaseCycled && idx === 0
+                      }"
+                    >
+                      <img
+                        :src="getProductImageUrl(prod.main_image)"
+                        :alt="prod.name"
+                        class="hero-bucket-img"
+                        loading="eager"
+                        decoding="sync"
+                        :fetchpriority="idx === 0 ? 'high' : 'auto'"
+                      />
+                    </div>
+                  </div>
+
+                  <span class="bucket-hover-hint">
+                    <span>Explore Shade &amp; Specs</span>
+                    <span>&rarr;</span>
                   </span>
-                </div>
-                <div class="view-more-tag mt-auto pt-2">
-                  <span class="view-more-btn">
-                    View More
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
-                    </svg>
-                  </span>
-                </div>
+                </NuxtLink>
               </div>
-            </NuxtLink>
+            </div>
+
+            <!-- Autoplay Cycle Progress Line -->
+            <div class="showcase-progress-track">
+              <div
+                :key="`${activeShowcaseProduct.id}-${isShowcasePaused}`"
+                class="showcase-progress-fill"
+                :class="{ 'is-paused': isShowcasePaused }"
+              ></div>
+            </div>
+          </div>
+
+          <!-- Circular Carousel Loop Thumbnail Strip -->
+          <div class="showcase-carousel-strip" role="tablist" aria-label="Best Selling Products Carousel">
+            <button
+              v-for="(prod, idx) in bestSellingProducts"
+              :key="prod.id"
+              type="button"
+              class="carousel-thumb-item"
+              :class="{ active: idx === activeBestSellerIdx }"
+              @click="selectBestSeller(idx)"
+            >
+              <div
+                class="thumb-bucket-ring"
+                :style="{ '--thumb-accent': getShowcaseAccent(idx) }"
+              >
+                <img
+                  :src="getProductImageUrl(prod.main_image)"
+                  :alt="prod.name"
+                  loading="eager"
+                  decoding="async"
+                />
+              </div>
+              <span class="thumb-title">{{ prod.name }}</span>
+            </button>
           </div>
         </div>
+
         <div v-else class="empty-products-box">
           <p>Explore our wide selection of paints and primers in the shop.</p>
           <NuxtLink to="/shop" class="btn btn-primary mt-4">Visit Shop</NuxtLink>
@@ -422,7 +577,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, computed } from 'vue';
+import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
 
 useSeoMeta({
   title: 'Universal Paints | Premium Quality Paints & Coatings Sri Lanka',
@@ -452,8 +607,92 @@ const { data: allProducts } = await useFetch(() => `${cleanApiBase.value}/api/pr
 const bestSellingProducts = computed(() => {
   if (!allProducts.value) return []
   const list = Array.isArray(allProducts.value) ? allProducts.value : (allProducts.value?.data || [])
-  return list.filter(p => p.is_best_seller).slice(0, 6)
+  return list.filter(p => p.is_best_seller).slice(0, 8)
 })
+
+const showcaseAccents = ['#E3000F', '#F59E0B', '#2563EB', '#10B981', '#D97706', '#0EA5E9', '#DC2626', '#6366F1']
+const getShowcaseAccent = (idx) => showcaseAccents[idx % showcaseAccents.length]
+
+const getProductImageUrl = (path) => {
+  if (!path) return '/images/products/paint-bucket.webp'
+  if (path.startsWith('http://') || path.startsWith('https://')) return path
+  if (path.startsWith('/images/')) return path
+  return `${cleanApiBase.value}${path}`
+}
+
+const activeBestSellerIdx = ref(0)
+const prevBestSellerIdx = ref(-1)
+const hasShowcaseCycled = ref(false)
+const isShowcasePaused = ref(false)
+let showcaseTimer = null
+
+const activeShowcaseProduct = computed(() => {
+  const list = bestSellingProducts.value || []
+  if (!list.length) return null
+  return list[activeBestSellerIdx.value % list.length]
+})
+
+const activeAccentColor = computed(() => getShowcaseAccent(activeBestSellerIdx.value))
+
+const preloadBestSellerImages = () => {
+  if (typeof window === 'undefined') return
+  for (const prod of bestSellingProducts.value || []) {
+    const src = getProductImageUrl(prod.main_image)
+    const img = new window.Image()
+    img.src = src
+    if (typeof img.decode === 'function') {
+      img.decode().catch(() => {})
+    }
+  }
+}
+
+watch(bestSellingProducts, () => {
+  preloadBestSellerImages()
+})
+
+const setShowcaseIdx = (newIdx) => {
+  if (newIdx === activeBestSellerIdx.value) return
+  prevBestSellerIdx.value = activeBestSellerIdx.value
+  activeBestSellerIdx.value = newIdx
+  hasShowcaseCycled.value = true
+}
+
+const startShowcaseLoop = () => {
+  if (showcaseTimer) clearInterval(showcaseTimer)
+  showcaseTimer = setInterval(() => {
+    const len = bestSellingProducts.value?.length || 0
+    if (len > 1 && !isShowcasePaused.value) {
+      setShowcaseIdx((activeBestSellerIdx.value + 1) % len)
+    }
+  }, 4600)
+}
+
+const nextBestSeller = () => {
+  const len = bestSellingProducts.value?.length || 0
+  if (len <= 1) return
+  setShowcaseIdx((activeBestSellerIdx.value + 1) % len)
+  startShowcaseLoop()
+}
+
+const prevBestSeller = () => {
+  const len = bestSellingProducts.value?.length || 0
+  if (len <= 1) return
+  setShowcaseIdx((activeBestSellerIdx.value - 1 + len) % len)
+  startShowcaseLoop()
+}
+
+const selectBestSeller = (idx) => {
+  setShowcaseIdx(idx)
+  startShowcaseLoop()
+}
+
+const pauseShowcase = () => {
+  isShowcasePaused.value = true
+}
+
+const resumeShowcase = () => {
+  isShowcasePaused.value = false
+}
 
 // Fetch active categories from backend
 const { data: backendCategories } = await useFetch(() => `${cleanApiBase.value}/api/categories?active_only=true`, { key: 'home-categories' })
@@ -629,6 +868,8 @@ onMounted(async () => {
     const len = heroBackgrounds.value?.length || 1;
     currentBgIndex.value = (currentBgIndex.value + 1) % len;
   }, 5000);
+  preloadBestSellerImages();
+  startShowcaseLoop();
 
   // Client-side hydration retry for web layout
   if (!homeLayout.value?.hero_slides?.length) {
@@ -670,6 +911,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   if (bgInterval) clearInterval(bgInterval);
+  if (showcaseTimer) clearInterval(showcaseTimer);
 });
 </script>
 
@@ -971,25 +1213,25 @@ onUnmounted(() => {
   color: #0F172A;
 }
 
-/* Best Selling Products */
+/* Best Selling Products - Full-Width Animated Showcase */
 .products-section {
-  padding: 80px 0;
-  background-color: var(--white, #FFFFFF);
+  padding: 76px 0;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
   width: 100%;
   overflow: hidden;
 }
 .products-container {
   width: 100%;
-  max-width: 1560px;
+  max-width: 1440px;
   margin: 0 auto;
-  padding: 0 40px;
+  padding: 0 36px;
   box-sizing: border-box;
 }
 .section-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  margin-bottom: 40px;
+  margin-bottom: 32px;
 }
 .view-all-link {
   display: inline-flex;
@@ -1002,177 +1244,505 @@ onUnmounted(() => {
 .view-all-link:hover {
   gap: 12px;
 }
-.best-selling-grid {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+
+.showcase-stage-wrapper {
+  display: flex;
+  flex-direction: column;
   gap: 20px;
-  align-items: stretch;
-  width: 100%;
-  box-sizing: border-box;
 }
-.best-selling-card {
-  text-align: center;
-  background: white;
-  padding: 16px 12px;
-  border-radius: 14px;
-  border: 1px solid rgba(0, 0, 0, 0.05);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  box-sizing: border-box;
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-}
-.best-selling-card:hover {
-  transform: translateY(-6px);
-  box-shadow: 0 12px 24px -4px rgba(0, 0, 0, 0.08);
-}
-.product-card-link {
-  text-decoration: none;
-  color: inherit;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  flex: 1;
-}
-.img-wrapper {
+
+.showcase-full-card {
   position: relative;
   width: 100%;
-  aspect-ratio: 1 / 1;
-  height: auto;
-  min-height: 180px;
-  padding: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 12px;
-  flex-shrink: 0;
+  border-radius: 28px;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 24px 60px -18px rgba(15, 23, 42, 0.12);
   overflow: hidden;
-  background: #f8fafc;
-  border-radius: 10px;
+  padding: 46px 52px;
+  box-sizing: border-box;
 }
-.img-wrapper::before {
-  content: '';
+
+.showcase-ambient-bg {
   position: absolute;
-  width: 80px;
-  height: 80px;
-  background: var(--splash-color, #ff003c);
-  border-radius: 50%;
-  filter: blur(20px);
-  z-index: 1;
-  opacity: 0.35;
+  inset: 0;
+  pointer-events: none;
+  transition: background 0.6s ease;
 }
-.bucket-img {
-  width: 100%;
-  height: 100%;
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
+
+.showcase-grid {
   position: relative;
   z-index: 2;
-  transition: transform 0.3s ease;
-  display: block;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.05fr);
+  gap: 36px;
+  align-items: center;
 }
-.best-selling-card:hover .bucket-img {
-  transform: scale(1.06);
+
+/* Left Info Column */
+.showcase-info-col {
+  min-height: 360px;
+  display: flex;
+  align-items: center;
 }
-.card-details {
+
+.showcase-info-inner {
+  width: 100%;
   display: flex;
   flex-direction: column;
-  flex: 1;
+  gap: 16px;
 }
-.product-name {
+
+.showcase-meta-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.showcase-cat-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  color: #C4000D;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.showcase-counter {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 13px;
   font-weight: 700;
-  color: #0F172A;
-  line-height: 1.35;
-  margin-bottom: 4px;
-  height: 36px;
-  max-height: 36px;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  flex-shrink: 0;
-}
-.product-sub {
-  font-size: 11px;
   color: #64748B;
-  margin-bottom: 6px;
-  height: 16px;
-  line-height: 16px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  flex-shrink: 0;
+  background: #F1F5F9;
+  padding: 4px 10px;
+  border-radius: 8px;
 }
-.product-price {
-  font-size: 13px;
+
+.showcase-product-title {
+  font-size: clamp(24px, 2.8vw, 36px);
   font-weight: 800;
-  color: #E3000F;
-  margin-bottom: 10px;
-  height: 18px;
-  line-height: 18px;
-  flex-shrink: 0;
+  color: #0F172A;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
 }
-.size-pills {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-wrap: nowrap;
-  gap: 4px;
-  margin-top: auto;
-  height: 24px;
-  flex-shrink: 0;
-  overflow: hidden;
-}
-.size-pills span {
-  font-size: 10px;
-  font-weight: 600;
+
+.showcase-product-desc {
+  font-size: 15.5px;
   color: #475569;
-  border: 1px solid #E2E8F0;
-  border-radius: 12px;
-  padding: 2px 7px;
-  background: #F8FAFC;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  max-width: 65px;
+  line-height: 1.65;
+  max-width: 620px;
 }
-.view-more-tag {
+
+.showcase-features-list {
+  list-style: none;
+  padding: 0;
+  margin: 2px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.showcase-features-list li {
   display: flex;
   align-items: center;
-  justify-content: center;
-  margin-top: auto;
-  padding-top: 10px;
-  width: 100%;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1E293B;
 }
-.view-more-btn {
+
+.feat-check-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #DCFCE7;
+  color: #15803D;
+  font-size: 11px;
+  font-weight: 900;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
+}
+
+.showcase-bottom-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 6px;
+}
+
+.showcase-sizes {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sizes-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #64748B;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.sizes-list {
+  display: flex;
+  align-items: center;
   gap: 6px;
-  color: #E3000F;
+  flex-wrap: wrap;
+}
+
+.size-chip {
   font-size: 12px;
   font-weight: 700;
-  transition: all 0.25s ease;
+  color: #0F172A;
+  background: #F1F5F9;
+  border: 1px solid #E2E8F0;
+  padding: 4px 10px;
+  border-radius: 8px;
 }
-.view-more-btn svg {
-  width: 14px;
-  height: 14px;
+
+.showcase-cta-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.showcase-explore-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 26px;
+  font-size: 15px;
+  box-shadow: 0 10px 24px -6px rgba(227, 0, 15, 0.35);
+}
+
+.showcase-explore-btn .btn-arrow-svg {
+  width: 18px;
+  height: 18px;
   transition: transform 0.25s ease;
 }
-.best-selling-card:hover .view-more-btn {
-  color: #B91C1C;
-  gap: 8px;
+
+.showcase-explore-btn:hover .btn-arrow-svg {
+  transform: translateX(4px);
 }
-.best-selling-card:hover .view-more-btn svg {
-  transform: translateX(3px);
+
+.showcase-arrow-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1.5px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #1E293B;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
 }
+
+.showcase-arrow-btn:hover {
+  border-color: #E3000F;
+  color: #E3000F;
+  background: #FFF5F5;
+  transform: scale(1.06);
+}
+
+/* Right Column: Large Angled Bucket Stage */
+.showcase-bucket-col {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.bucket-stage-link {
+  position: relative;
+  width: 100%;
+  max-width: 540px;
+  height: 450px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.bucket-halo {
+  position: absolute;
+  width: 350px;
+  height: 350px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--halo-color, #E3000F) 0%, transparent 70%);
+  opacity: 0.24;
+  filter: blur(28px);
+  transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.4s ease;
+  z-index: 1;
+}
+
+.bucket-ground-shadow {
+  position: absolute;
+  bottom: 18px;
+  width: 260px;
+  height: 30px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(15, 23, 42, 0.3) 0%, transparent 72%);
+  filter: blur(6px);
+  z-index: 2;
+  animation: shadowFloat 4s ease-in-out infinite;
+  transition: transform 0.45s ease, opacity 0.45s ease;
+}
+
+@keyframes shadowFloat {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50% { transform: scale(0.86); opacity: 0.55; }
+}
+
+.bucket-stack-stage {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+}
+
+.bucket-anim-wrap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: scale(0.18) rotate(14deg);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.bucket-anim-wrap.is-active {
+  z-index: 4;
+  pointer-events: auto;
+  animation:
+    bucketPopIn 0.54s cubic-bezier(0.22, 1.42, 0.36, 1) 0.14s both,
+    bucketFloat 4s ease-in-out 0.68s infinite;
+}
+
+.bucket-anim-wrap.is-active.is-first-render {
+  opacity: 1;
+  transform: scale(1) translateY(0px);
+  animation: bucketFloat 4s ease-in-out infinite;
+}
+
+.bucket-anim-wrap.is-leaving {
+  z-index: 3;
+  animation: bucketShrinkOut 0.24s cubic-bezier(0.55, 0.055, 0.675, 0.19) forwards;
+}
+
+@keyframes bucketPopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.18) rotate(14deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes bucketShrinkOut {
+  0% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.22) rotate(-18deg);
+  }
+}
+
+@keyframes bucketFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+}
+
+.hero-bucket-img {
+  width: 410px;
+  max-width: 92%;
+  max-height: 410px;
+  object-fit: contain;
+  transform: rotate(-8deg) scale(1);
+  filter: drop-shadow(0 24px 32px rgba(15, 23, 42, 0.22));
+  transition: transform 0.48s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.4s ease;
+  will-change: transform;
+}
+
+/* Hover Elastic Enlarge & Straighten */
+.bucket-stage-link:hover .bucket-anim-wrap.is-active .hero-bucket-img {
+  transform: rotate(2deg) scale(1.16) translateY(-12px);
+  filter: drop-shadow(0 36px 46px rgba(15, 23, 42, 0.3));
+}
+
+.bucket-stage-link:hover .bucket-halo {
+  transform: scale(1.3);
+  opacity: 0.4;
+}
+
+.bucket-stage-link:hover .bucket-ground-shadow {
+  transform: scale(0.78);
+  opacity: 0.5;
+}
+
+.bucket-hover-hint {
+  position: absolute;
+  bottom: 8px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.88);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  pointer-events: none;
+}
+
+.bucket-stage-link:hover .bucket-hover-hint {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Text Smooth Fade-Slide Transition */
+.showcase-text-enter-active,
+.showcase-text-leave-active {
+  transition: opacity 0.26s ease, transform 0.28s ease;
+}
+.showcase-text-enter-from {
+  opacity: 0;
+  transform: translateY(12px);
+}
+.showcase-text-leave-to {
+  opacity: 0;
+  transform: translateY(-10px);
+}
+
+/* Autoplay Bottom Progress Line */
+.showcase-progress-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: #F1F5F9;
+  z-index: 4;
+}
+
+.showcase-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #E3000F 0%, #F59E0B 100%);
+  animation: showcaseProgress 4.6s linear forwards;
+}
+
+.showcase-progress-fill.is-paused {
+  animation-play-state: paused;
+}
+
+@keyframes showcaseProgress {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+
+/* Circular Loop Mini-Bucket Selector Strip */
+.showcase-carousel-strip {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 6px 4px;
+  scrollbar-width: thin;
+}
+
+.carousel-thumb-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px 8px 8px;
+  border-radius: 999px;
+  border: 1.5px solid #E2E8F0;
+  background: #FFFFFF;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  flex-shrink: 0;
+  max-width: 230px;
+}
+
+.carousel-thumb-item:hover {
+  border-color: #CBD5E1;
+  transform: translateY(-2px);
+}
+
+.carousel-thumb-item.active {
+  border-color: #E3000F;
+  background: #FFF5F5;
+  box-shadow: 0 8px 20px -6px rgba(227, 0, 15, 0.25);
+  transform: translateY(-2px);
+}
+
+.thumb-bucket-ring {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #F8FAFC;
+  border: 2px solid transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  padding: 4px;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.25s ease;
+}
+
+.carousel-thumb-item.active .thumb-bucket-ring {
+  border-color: var(--thumb-accent, #E3000F);
+  transform: scale(1.1);
+}
+
+.thumb-bucket-ring img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.thumb-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.carousel-thumb-item.active .thumb-title {
+  color: #C4000D;
+}
+
 .empty-products-box {
   text-align: center;
   padding: 40px 20px;
@@ -1664,12 +2234,17 @@ onUnmounted(() => {
     gap: 20px;
   }
   
-  /* Best Selling Products */
+  /* Best Selling Products Showcase */
   .products-section {
     padding: 60px 0;
   }
   .products-container { padding: 0 20px; }
-  .best-selling-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .showcase-full-card { padding: 32px 28px; }
+  .showcase-grid { grid-template-columns: 1fr; gap: 28px; }
+  .showcase-bucket-col { order: -1; }
+  .showcase-info-col { min-height: auto; }
+  .bucket-stage-link { height: 340px; }
+  .hero-bucket-img { width: 310px; max-height: 315px; }
   
   /* About Section */
   .about-section { 
@@ -1788,9 +2363,78 @@ onUnmounted(() => {
     grid-template-columns: repeat(2, 1fr); 
     gap: 14px; 
   }
-  .best-selling-grid { 
-    grid-template-columns: repeat(2, minmax(0, 1fr)); 
-    gap: 12px; 
+  /* Best Selling Products Showcase */
+  .products-section {
+    padding: 38px 0;
+  }
+  .products-container { 
+    padding: 0 14px; 
+  }
+  .section-header { 
+    flex-direction: row; 
+    justify-content: space-between; 
+    align-items: flex-end; 
+    gap: 8px; 
+    margin-bottom: 18px;
+  }
+  .section-header .section-title {
+    margin-bottom: 0;
+  }
+  .view-all-link {
+    font-size: 12.5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .showcase-full-card {
+    padding: 22px 16px 24px;
+    border-radius: 20px;
+  }
+  .showcase-grid {
+    gap: 18px;
+  }
+  .bucket-stage-link {
+    height: 280px;
+  }
+  .bucket-halo {
+    width: 230px;
+    height: 230px;
+  }
+  .hero-bucket-img {
+    width: 255px;
+    max-height: 260px;
+  }
+  .showcase-product-title {
+    font-size: 20px;
+  }
+  .showcase-product-desc {
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+  .showcase-features-list li {
+    font-size: 12.5px;
+  }
+  .showcase-explore-btn {
+    padding: 11px 18px;
+    font-size: 13.5px;
+    flex: 1;
+    justify-content: center;
+  }
+  .showcase-arrow-btn {
+    width: 40px;
+    height: 40px;
+    font-size: 16px;
+  }
+  .showcase-carousel-strip {
+    justify-content: flex-start;
+    gap: 8px;
+  }
+  .carousel-thumb-item {
+    padding: 6px 12px 6px 6px;
+    max-width: 185px;
+  }
+  .thumb-bucket-ring {
+    width: 32px;
+    height: 32px;
   }
   .about-image { 
     height: 260px; 
@@ -1934,75 +2578,18 @@ onUnmounted(() => {
   }
   
   /* Products */
-  .products-section {
-    padding: 38px 0;
-  }
   .products-container { 
     padding: 0 12px; 
   }
-  .section-header { 
-    flex-direction: row; 
-    justify-content: space-between; 
-    align-items: flex-end; 
-    gap: 8px; 
-    margin-bottom: 18px;
+  .showcase-full-card {
+    padding: 18px 14px 20px;
   }
-  .section-header .section-title {
-    margin-bottom: 0;
+  .bucket-stage-link {
+    height: 250px;
   }
-  .view-all-link {
-    font-size: 12.5px;
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-  .best-selling-grid { 
-    grid-template-columns: repeat(2, minmax(0, 1fr)); 
-    gap: 8px; 
-  }
-  .best-selling-card {
-    padding: 10px 8px;
-    border-radius: 12px;
-  }
-  .img-wrapper {
-    min-height: 95px;
-    aspect-ratio: 1 / 1;
-    margin-bottom: 8px;
-    border-radius: 8px;
-  }
-  .img-wrapper::before {
-    width: 60px;
-    height: 60px;
-  }
-  .product-name {
-    font-size: 12px;
-    height: 32px;
-    max-height: 32px;
-    line-height: 1.3;
-    margin-bottom: 2px;
-  }
-  .product-sub {
-    font-size: 10.5px;
-    height: 14px;
-    margin-bottom: 4px;
-  }
-  .size-pills {
-    height: auto;
-    flex-wrap: wrap;
-    gap: 3px;
-    justify-content: center;
-    margin-top: 4px;
-  }
-  .size-pills span {
-    font-size: 9px;
-    padding: 1px 5px;
-    max-width: 48px;
-    border-radius: 8px;
-  }
-  .view-more-tag {
-    padding-top: 4px;
-  }
-  .view-more-tag span {
-    font-size: 11px;
+  .hero-bucket-img {
+    width: 230px;
+    max-height: 235px;
   }
   
   /* About */
